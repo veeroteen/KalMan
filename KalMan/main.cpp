@@ -4,6 +4,7 @@
 #include <map>
 #include <string>
 #include "BasicKalman.h"
+#include "WRSHAKF.h"
 #include "Measure.h"
 #include <fstream>
 #include <functional>
@@ -16,10 +17,10 @@ int main()
    PreMeasur<double> measure(file, col, ',');
    auto true_fun = [](double t)
       {
-         std::vector<double> res = { 0, 0, 0 };
+         std::vector<double> res = { 0, 1, 0 };
          return Vector<double>(std::move(res));
       };
-   BasicCalman calman(&measure, true_fun);
+   AKF calman(&measure, true_fun);
    calman.calc();
 
    return 0;

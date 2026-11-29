@@ -26,6 +26,8 @@ public:
 	~PreMeasur() = default;
    std::pair<double, Vector<T>> Next() override
 	{
+      if (pos >= measurments.size())
+         throw std::out_of_range("No more measurements");
       std::pair<double,Vector<T>> res(time[pos], measurments[pos]);
       pos++;
       return res;
@@ -72,3 +74,4 @@ public:
       }
    }
 };
+

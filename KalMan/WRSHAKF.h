@@ -4,29 +4,27 @@
 #include <functional>
 #include <vector>
 #include <fstream>
-
+#include "Measure.h"
 class AKF
 {
 	Vector<double> x, z;
 	Matrix<double> A,H,P,Q,R;
-	double a = -0.8448;
-	double dt, t0, t1;
+	double a = 1;
+	IMesuarments<double> *measurments;
+	std::function<Vector<double>(double)> true_fun;
 	double b = 0.98; // forgetting coeff
 	double alpha = 0.01;
 	double Xi = 6.63;
 	double c = 1.2;
-
-	AKF(double t0, double t1): t0(t0),t1(t1)
+public:
+	AKF(IMesuarments<double> *measurments, std::function<Vector<double>(double)> true_fun) : measurments(measurments), true_fun(true_fun)
 	{
-		dt = 1.0 / 200.0;
 		x = Vector<double>(std::move(std::vector<double>{ 0,0,0 }));
-		z = x;
 		A = a * Matrix<double>::GenI(3);
 		H = Matrix<double>::GenI(3);
 		P = Matrix<double>::GenI(3);
 		Q = 1e-5 * Matrix<double>::GenI(3);
 		R = 1e-4 * Matrix<double>::GenI(3);
-	
 	}
 
 	void calc()
@@ -35,28 +33,82 @@ class AKF
 		Vector<double> e;
 		Matrix<double> PPreq;
 		Matrix<double> S, K;
-
-		size_t steps = (t1 - t0) / dt;
-		for(size_t i = 0; i < steps; i++)
+		std::vector<Vector<double>> results;
+		std::vector<Vector<double>> noisyResult;
+		std::vector<Vector<double>> rawResult;
+		std::ofstream log("log.txt");
+		for(size_t i = 0; i < measurments->GetAmount(); i++)
 		{
 			//prediction
 			XPreq = A * x;
 			PPreq = A * P * A.transpose() + Q;
 
 			//correction
+			auto meas = measurments->Next();
+			z = meas.second;
+			noisyResult.push_back(z);
+			rawResult.push_back(true_fun(meas.first));
 			S = H * PPreq * H.transpose() + R;
 			K = PPreq * H.transpose() * S.inverse();
-			//e = z - H * XPreq; z need to be evaluated
+			e = z - H * XPreq;
 			x = XPreq + K * e;
 			P = (Matrix<double>::GenI(3) - K * H) * PPreq;
 
 			//adaptation
 			double dk = (1.0 - b) / (1.0 - pow(b, i + 1));
-			Matrix<double> Qsemi = K * e * e * K.transpose();
-			Q = (1 - dk) * Q + dk * Qsemi;
-			Vector<double> n = 
+			Matrix<double> Qsemi = (K * outerProduct(e,e) * K.transpose()).getDiag();
+
+			//Q = (1 - dk) * Q + dk * Qsemi;
+
+			Vector<double> n = z - H * x;
+			
+			Matrix<double> Rsemi = (outerProduct(n, n) + H * P * H.transpose()).getDiag();
+
+			for (size_t j = 0; j < 3; j++)
+			{
+
+				double M2 = e[j] * e[j] / S[j][j];
+				if (M2 > Xi)
+				{
+					double delta = std::abs(e[j]) / std::sqrt(S[j][j]);
+
+					double lambda = (delta <= c)
+						? 1.0
+						: delta / c;
+
+					R[j][j] = lambda * R[j][j];
+				}
+				else
+				{
+					R[j][j] = (1.0 - dk) * R[j][j]
+						+ dk * Rsemi[j][j];
+				}
+
+			}
+			
+			results.push_back(x);
+
 		}
-	
+		log.close();
+		std::ofstream fresult("est.csv");
+		for (auto &a : results)
+		{
+			a.print(fresult);
+		}
+		fresult.close();
+		std::ofstream fnresult("meas.csv");
+		for (auto &a : noisyResult)
+		{
+			a.print(fnresult);
+		}
+		fnresult.close();
+		std::ofstream frresult("true.csv");
+		for (auto &a : rawResult)
+		{
+			a.print(frresult);
+		}
+		frresult.close();
+
 	}
 
 

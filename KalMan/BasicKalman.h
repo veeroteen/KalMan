@@ -46,7 +46,7 @@ public:
 			Vector<double> X_preq = (k > 0) ? (F * x_est) : x_est;
 			Matrix<double> P_preq = (k > 0) ? (F * P * F.transpose() + Q) : P;
 			auto meas = measurments->Next();
-			z = meas.second + random_normal<double>(0, sigma, 3);
+			z = meas.second;
 			noisyResult.push_back(z);
 			rawResult.push_back(true_fun(meas.first));
 			Vector<double> y_res = z - (H * X_preq);

@@ -233,10 +233,38 @@ public:
       return Matrix<T>(std::move(inv), n);
    }
 
+   Matrix getDiag() const
+   {
+      if (m != n)
+         throw std::runtime_error("Matrix must be square");
+
+      std::vector<T> res(n * n, 0);
+      for (size_t i = 0; i < n; i++)
+         res[i + i * n] = M[i + i * n];
+
+      return Matrix<T>(std::move(res), n, n);
+   }
+
 };
 
 template <Field T>
 Matrix<T> operator*(const T &a, const Matrix<T> &matr)
 {
    return matr * a;
+}
+
+template <Field T>
+Matrix<T> outerProduct(const Vector<T> &a, const Vector<T> &b)
+{
+   std::vector<T> res(a.size() * b.size(),0);
+
+   for (size_t i = 0; i < a.size(); i++)
+   {
+      for (size_t j = 0; j < b.size(); j++)
+      {
+         res[j + i * b.size()] = a[i] * b[j];
+      }
+   }
+
+   return Matrix<T>(std::move(res), a.size(), b.size());
 }

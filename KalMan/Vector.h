@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <utility>
 #include "MISC.h"
+#include "Matrix.h"
 #include <fstream>
 template <Field T>
 class Vector
@@ -57,6 +58,7 @@ public:
       return Vector(std::move(res));
    }
    
+
    Vector operator+(const Vector &a) const
    {
       if (x.size() != a.x.size()) {
@@ -107,6 +109,7 @@ public:
    {
       return x[i];
    }
+
    T operator[](size_t i) const
    {
       return x[i];
@@ -116,6 +119,12 @@ public:
    {
       x.resize(x.size() + n);
    }
+
+   size_t size() const
+   {
+      return x.size();
+   }
+
 
 };
 

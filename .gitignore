@@ -358,6 +358,8 @@ MigrationBackup/
 
 # Ionide (cross platform F# VS Code tools) working folder
 .ionide/
-
+*.pdf
+*.csv
+*.txt
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
