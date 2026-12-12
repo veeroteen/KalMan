@@ -96,7 +96,7 @@ public:
       return Vector(std::move(res));
    }
 
-   void print(std::ostream &stream = std::cout)
+   void print(std::ostream &stream = std::cout) const
    {
       for(size_t i = 0; i < x.size(); i++)
       {
@@ -124,7 +124,39 @@ public:
    {
       return x.size();
    }
+   double length()
+   {
+      T scal = (*this) * (*this);
+      return std::sqrt(scal);
+   }
 
+   void normilize()
+   {
+      T norm = length();
+      if (norm != 0)
+      {
+         for (size_t i = 0; i < x.size(); i++)
+         {
+            x[i] /= norm;
+         }
+      }
+   }
+   Vector cross(const Vector &a) const
+   {
+      if (x.size() != 3 || a.x.size() != 3)
+      {
+         throw std::invalid_argument(
+            "Cross product requires 3D vectors"
+         );
+      }
+
+      return Vector(std::vector<T>
+      {
+         x[1] * a.x[2] - x[2] * a.x[1],
+         x[2] * a.x[0] - x[0] * a.x[2],
+         x[0] * a.x[1] - x[1] * a.x[0]
+      });
+   }
 
 };
 

@@ -38,5 +38,11 @@
     <ClInclude Include="Measure.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="WRSHAKFm.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="SlipperyQueuq.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

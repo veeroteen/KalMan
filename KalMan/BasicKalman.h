@@ -22,7 +22,6 @@ public:
 
 		x = Vector<double>(std::vector<double>{ 0, 0, 0 });
 		z = Vector<double>(std::vector<double>{ 0, 0, 0 });
-
 		F = Matrix<double>::GenI(3);
 
 

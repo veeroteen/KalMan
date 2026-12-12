@@ -132,8 +132,10 @@
     <ClInclude Include="Matrix.h" />
     <ClInclude Include="Measure.h" />
     <ClInclude Include="MISC.h" />
+    <ClInclude Include="SlipperyQueuq.h" />
     <ClInclude Include="Vector.h" />
     <ClInclude Include="WRSHAKF.h" />
+    <ClInclude Include="WRSHAKFm.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

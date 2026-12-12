@@ -5,22 +5,22 @@
 #include <vector>
 #include <fstream>
 #include "Measure.h"
-class AKF
+class WRSHAKF
 {
 	Vector<double> x, z;
 	Matrix<double> A,H,P,Q,R;
-	double a = 1;
+	double a = 1;// -0.8448000000000000;
 	IMesuarments<double> *measurments;
 	std::function<Vector<double>(double)> true_fun;
 	double b = 0.98; // forgetting coeff
-	double alpha = 0.01;
 	double Xi = 6.63;
 	double c = 1.2;
 public:
-	AKF(IMesuarments<double> *measurments, std::function<Vector<double>(double)> true_fun) : measurments(measurments), true_fun(true_fun)
+	WRSHAKF(IMesuarments<double> *measurments, std::function<Vector<double>(double)> true_fun) : measurments(measurments), true_fun(true_fun)
 	{
 		x = Vector<double>(std::move(std::vector<double>{ 0,0,0 }));
-		A = a * Matrix<double>::GenI(3);
+		z = Vector<double>(std::vector<double>{ 0, 0, 0 });
+		A = a*Matrix<double>::GenI(3);
 		H = Matrix<double>::GenI(3);
 		P = Matrix<double>::GenI(3);
 		Q = 1e-5 * Matrix<double>::GenI(3);
@@ -36,7 +36,11 @@ public:
 		std::vector<Vector<double>> results;
 		std::vector<Vector<double>> noisyResult;
 		std::vector<Vector<double>> rawResult;
-		std::ofstream log("log.txt");
+
+		#ifdef _DEBUG
+			std::ofstream log("log.txt");
+		#endif // _DEBUG
+
 		for(size_t i = 0; i < measurments->GetAmount(); i++)
 		{
 			//prediction
@@ -46,8 +50,11 @@ public:
 			//correction
 			auto meas = measurments->Next();
 			z = meas.second;
-			noisyResult.push_back(z);
+
+
 			rawResult.push_back(true_fun(meas.first));
+			noisyResult.push_back(z);
+			
 			S = H * PPreq * H.transpose() + R;
 			K = PPreq * H.transpose() * S.inverse();
 			e = z - H * XPreq;
@@ -55,10 +62,11 @@ public:
 			P = (Matrix<double>::GenI(3) - K * H) * PPreq;
 
 			//adaptation
+			double dde = (1.0 - pow(b, i + 1));
 			double dk = (1.0 - b) / (1.0 - pow(b, i + 1));
 			Matrix<double> Qsemi = (K * outerProduct(e,e) * K.transpose()).getDiag();
 
-			//Q = (1 - dk) * Q + dk * Qsemi;
+			Q = (1 - dk) * Q + dk * Qsemi;
 
 			Vector<double> n = z - H * x;
 			
@@ -66,30 +74,53 @@ public:
 
 			for (size_t j = 0; j < 3; j++)
 			{
-
-				double M2 = e[j] * e[j] / S[j][j];
-				if (M2 > Xi)
+				if (true)
 				{
-					double delta = std::abs(e[j]) / std::sqrt(S[j][j]);
+					double M2 = e[j] * e[j] / S[j][j];
+					if (M2 > Xi)
+					{
+						double delta = std::abs(e[j]) / std::sqrt(S[j][j]);
 
-					double lambda = (delta <= c)
-						? 1.0
-						: delta / c;
+						double lambda = (delta <= c)
+							? 1.0
+							: delta / c;
 
-					R[j][j] = lambda * R[j][j];
+						R[j][j] = lambda * R[j][j];
+					}
+					else
+					{
+						R[j][j] = (1.0 - dk) * R[j][j] + dk * Rsemi[j][j];
+					}
 				}
 				else
 				{
-					R[j][j] = (1.0 - dk) * R[j][j]
-						+ dk * Rsemi[j][j];
+					R[j][j] = (1.0 - dk) * R[j][j] + dk * Rsemi[j][j];
 				}
 
 			}
 			
+
+			double correction = K[0][0] * e[0];
+			#ifdef _DEBUG
+				log << "i: " << i
+					<< "\te: " << e[0]
+					<< "\tS: " << S[0][0]
+					<< "\tn: " << n[0]
+					<< "\tK: " << K[0][0]
+					<< "\tCorr: " << correction
+					<< "\tP: " << P[0][0]
+					<< "\tQ: " << Q[0][0]
+					<< "\tQsemi: " << Qsemi[0][0]
+					<< "\tR: " << R[0][0]
+					<< "\tRsemi: " << Rsemi[0][0]
+					<< "\n";
+			#endif
 			results.push_back(x);
 
 		}
-		log.close();
+		#ifdef _DEBUG
+			log.close();
+		#endif
 		std::ofstream fresult("est.csv");
 		for (auto &a : results)
 		{
