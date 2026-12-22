@@ -8,15 +8,7 @@
 #include <iomanip>
 #include <format>
 
-template <Field T>
-class IMesuarments
-{
-public:
-	virtual ~IMesuarments() = default;
-	virtual std::pair<double,Vector<T>> Next() = 0;
-   virtual size_t GetAmount() = 0;
-   virtual Vector<T> getKoef() = 0;
-};
+
 
 double dfun1(size_t i)
 {
@@ -66,75 +58,66 @@ double dfun3(size_t i)
 }
 
 
+template <Field T>
+class IMesuarments
+{
+
+public:
+   virtual ~IMesuarments() = default;
+   virtual std::pair<double, Vector<T>> Next() = 0;
+   virtual size_t GetAmount() = 0;
+
+
+};
+
+
+template<Field T>
+class SynMeasur : public IMesuarments<T>
+{
+private:
+   double dt = 1.0 / 200.0;
+   size_t i = 0;
+   std::function<Vector<T>(double)> fun;
+public:
+   ~SynMeasur() = default;
+   SynMeasur(std::function<Vector<T>(double)> fun) : fun(fun) {}
+   size_t GetAmount() override
+   {
+      return 1000;
+   }
+   std::pair<double,Vector<T>> Next()
+   {
+      auto res = std::pair<double, Vector<T>>(i * dt, fun(i * dt));
+      i++;
+      return res;
+   }
+
+};
 
 
 
 template<Field T>
 class PreMeasur : public IMesuarments<T>
 {
+   
 private:
-	size_t pos = 0;
-	std::vector<Vector<T>> measurments;
+   size_t pos = 0;
+   std::vector<Vector<T>> measurments;
    std::vector<double> time;
 
-
 public:
-	~PreMeasur() = default;
+   ~PreMeasur() = default;
    std::pair<double, Vector<T>> Next() override
-	{
+   {
       if (pos >= measurments.size())
          throw std::out_of_range("No more measurements");
-      std::pair<double,Vector<T>> res(time[pos], measurments[pos]);
+      std::pair<double, Vector<T>> res(time[pos], measurments[pos]);
       pos++;
       return res;
-	}
+   }
    size_t GetAmount() override
    {
       return measurments.size();
-   }
-   Vector<T> getKoef() override
-   {
-      std::vector<T> Msv(3, 0);
-      for(size_t i = 0; i < measurments.size();i++)
-      {
-         Msv[0] += measurments[i][0];
-         Msv[1] += measurments[i][1];
-         Msv[2] += measurments[i][2];
-      }
-      for (size_t i = 0; i < Msv.size(); i++)
-      {
-         Msv[i] /= measurments.size();
-      }
-
-      Vector<T> Ms(std::move(Msv));
-
-      std::vector<Vector<T>> bias(measurments);
-      for (size_t i = 0; i < bias.size(); i++)
-      {
-         bias[i] = bias[i] - Ms;
-      }
-
-      double x = 0, dx = 0, y = 0, dy = 0, z = 0, dz = 0;
-
-      for(size_t i = 1; i < bias.size();i++)
-      {
-         x += bias[i][0] * bias[i - 1][0];
-         dx += bias[i - 1][0] * bias[i - 1][0];
-
-         y += bias[i][1] * bias[i - 1][1];
-         dy += bias[i - 1][1] * bias[i - 1][1];
-
-         z += bias[i][2] * bias[i - 1][2];
-         dz += bias[i - 1][2] * bias[i - 1][2];
-      }
-
-      x /= dx;
-      y /= dy;
-      z /= dz;
-
-      return Vector<T>(std::move(std::vector<T>{x, y, z}));
-
-
    }
 
    PreMeasur(std::istream &stream, const std::vector<size_t> &column_num, char separator) {
@@ -175,6 +158,14 @@ public:
       }
    }
 
+   std::vector<Vector<T>> getRaw() const
+   {
+      return measurments;
+   }
+   void restart()
+   {
+      pos = 0;
+   }
 };
 
 

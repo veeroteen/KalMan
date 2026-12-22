@@ -5,6 +5,7 @@
 #include <vector>
 #include <fstream>
 #include "Measure.h"
+#include <array>
 class WRSHAKF
 {
 	Vector<double> x, z;
@@ -36,13 +37,17 @@ public:
 		std::vector<Vector<double>> results;
 		std::vector<Vector<double>> noisyResult;
 		std::vector<Vector<double>> rawResult;
-
+		std::vector<double> timestamps;
 		#ifdef _DEBUG
 			std::ofstream log("log.txt");
 		#endif // _DEBUG
 
 		for(size_t i = 0; i < measurments->GetAmount(); i++)
 		{
+			#ifdef _DEBUG
+						try{
+			#endif // _DEBUG
+
 			//prediction
 			XPreq = A * x;
 			PPreq = A * P * A.transpose() + Q;
@@ -53,6 +58,7 @@ public:
 
 
 			rawResult.push_back(true_fun(meas.first));
+			timestamps.push_back(meas.first);
 			noisyResult.push_back(z);
 			
 			S = H * PPreq * H.transpose() + R;
@@ -116,11 +122,19 @@ public:
 					<< "\n";
 			#endif
 			results.push_back(x);
-
+			#ifdef _DEBUG
+						}
+						catch(std::runtime_error e)
+						{
+							std::cout << i << e.what() << std::endl;
+						}
+			#endif // _DEBUG
 		}
+
 		#ifdef _DEBUG
 			log.close();
 		#endif
+
 		std::ofstream fresult("est.csv");
 		for (auto &a : results)
 		{
@@ -139,7 +153,31 @@ public:
 			a.print(frresult);
 		}
 		frresult.close();
+		std::ofstream time("time.csv");
+		for (auto &a : timestamps)
+		{
+			time << a << std::endl;
+		}
 
+		//ARMSE2
+		std::array<double, 3> deltasi = {0,0,0};
+		double deltasicom = 0;
+		for(size_t i = 0; i < results.size();i++)
+		{
+			for(size_t j = 0; j < deltasi.size(); j++)
+			{
+				deltasi[j] += pow(rawResult[i][j] - results[i][j], 2);
+
+			}
+			deltasicom += (rawResult[i] - results[i]).selfscal();
+		}
+
+		for (size_t j = 0; j < deltasi.size(); j++)
+		{
+			deltasi[j] /= results.size();
+		}
+		deltasicom /= results.size();
+		std::cout << "X: " << sqrt(deltasi[0]) << "  Y: " << sqrt(deltasi[1]) << "  Z: " << sqrt(deltasi[2]) << "  Com: " << sqrt(deltasicom);;
 	}
 
 

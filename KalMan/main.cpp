@@ -9,28 +9,59 @@
 #include "WRSHAKFm.h"
 #include <fstream>
 #include <functional>
+#include <array>
+#include <math.h>
+#include <numbers>
+void realTestcases();
+void SynTestcases();
 int main()
 {
-   std::ifstream file("raw.csv");
+
    
+   SynTestcases();
+
+   return 0;
+}
+
+void realTestcases()
+{
+
+   std::ifstream file("Raw Data0.csv");
+
    std::string trash;
    std::getline(file, trash);
-   std::string out = "raw.csv";
-   std::vector<size_t> colc = { 0, 1,2,3,4 };
-   //make_test(file, colc, ',', out);
-   
-   
+
    std::vector<size_t> col = { 0, 1,2,3 };
    PreMeasur<double> measure(file, col, ',');
+   file.close();
 
 
    auto true_fun = [](double t)
       {
-         std::vector<double> res = { 1, 0, 0 };
+         std::vector<double> res = { 0, 0, 0 };
          return Vector<double>(std::move(res));
       };
+
+
    WRSHAKF calman(&measure, true_fun);
    calman.calc();
-   
-   return 0;
+}
+
+
+void SynTestcases()
+{
+   auto true_fun = [](double t)
+      {
+         constexpr double deg_to_rad = std::numbers::pi_v<double> / 180.0;
+         std::vector<double> res = { pow(t,1.4), 0, 0};
+         return Vector<double>(std::move(res));
+      };
+
+
+   SynMeasur<double> measure(true_fun);
+
+
+
+   WRSHAKF calman(&measure, true_fun);
+   calman.calc();
 }

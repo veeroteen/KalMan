@@ -191,7 +191,7 @@ public:
                   pivot = r;
                }
             }
-            if (max_val <= T{ 1e-12 }) {
+            if (max_val <= T{ 1e-14 }) {
                throw std::runtime_error("Matrix is singular and cannot be inverted");
             }
          }

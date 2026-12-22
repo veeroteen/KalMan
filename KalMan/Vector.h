@@ -7,6 +7,7 @@
 #include "MISC.h"
 #include "Matrix.h"
 #include <fstream>
+#include <array>
 template <Field T>
 class Vector
 {
@@ -124,11 +125,17 @@ public:
    {
       return x.size();
    }
-   double length()
+   T length()
    {
       T scal = (*this) * (*this);
       return std::sqrt(scal);
    }
+
+   T selfscal()
+   {
+      return (*this) * (*this);
+   }
+
 
    void normilize()
    {
@@ -177,4 +184,40 @@ Vector<T> random_normal(T loc, T scale, std::size_t size) {
    std::ranges::generate(result, [&]() { return dist(gen); });
 
    return Vector<T>(std::move(result));
+}
+
+
+Vector<double> calcstd(std::vector<Vector<double>> &meas)
+{
+   std::array<double, 3> Mss = { 0,0,0 };
+   for (size_t i = 0; i < meas.size(); i++)
+   {
+      for (size_t j = 0; j < Mss.size(); j++)
+      {
+         Mss[j] += meas[i][j];
+      }
+   }
+
+   for (size_t j = 0; j < Mss.size(); j++)
+   {
+      Mss[j] /= meas.size();
+   }
+
+   std::array<double, 3> std = { 0,0,0 };
+   for (size_t i = 0; i < meas.size(); i++)
+   {
+      for (size_t j = 0; j < std.size(); j++)
+      {
+         std[j] += pow(meas[i][j] - Mss[j], 2);
+      }
+   }
+
+   for (size_t j = 0; j < std.size(); j++)
+   {
+      std[j] = sqrt((1.0 / (meas.size() - 1)) * std[j]);
+   }
+
+   std::cout << "X: " << std[0] << "  Y: " << std[1] << "  Z: " << std[2];
+
+   return Vector<double>(std.begin(), std.end());
 }
